@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🧋 模拟经营奶茶店</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app-container">
+    <header class="app-header">
+      <h1 class="app-title">🧋 模拟经营奶茶店</h1>
+      <p class="app-subtitle" id="shop-name-display">我的奶茶店</p>
+    </header>
+
+    <nav class="nav-tabs" id="nav-tabs">
+      <button class="nav-tab active" data-tab="dashboard"><span class="tab-icon">🏠</span>仪表盘</button>
+      <button class="nav-tab" data-tab="inventory"><span class="tab-icon">🧺</span>原料采购</button>
+      <button class="nav-tab" data-tab="employee"><span class="tab-icon">👥</span>员工管理</button>
+      <button class="nav-tab" data-tab="lab"><span class="tab-icon">🧪</span>配方实验室</button>
+      <button class="nav-tab" data-tab="menu"><span class="tab-icon">📋</span>菜单定价</button>
+      <button class="nav-tab" data-tab="finance"><span class="tab-icon">💰</span>财务报表</button>
+      <button class="nav-tab" data-tab="upgrade"><span class="tab-icon">🏪</span>店铺升级</button>
+      <button class="nav-tab" data-tab="events"><span class="tab-icon">📰</span>事件日志</button>
+      <button class="nav-tab" data-tab="save"><span class="tab-icon">💾</span>存档管理</button>
+    </nav>
+
+    <main class="main-content">
+      <!-- ===== 仪表盘主页 ===== -->
+      <section class="panel active" id="panel-dashboard">
+        <div class="dashboard-stats" id="dashboard-stats"></div>
+
+        <div class="quick-actions">
+          <button class="quick-action-btn" data-tab="inventory">
+            <span class="qa-icon">🧺</span>
+            <span class="qa-label">采购原料</span>
+          </button>
+          <button class="quick-action-btn" data-tab="lab">
+            <span class="qa-icon">🧪</span>
+            <span class="qa-label">研发新品</span>
+          </button>
+          <button class="quick-action-btn" data-tab="menu">
+            <span class="qa-icon">📋</span>
+            <span class="qa-label">菜单定价</span>
+          </button>
+          <button class="quick-action-btn" data-tab="finance">
+            <span class="qa-icon">💰</span>
+            <span class="qa-label">财务管理</span>
+          </button>
+        </div>
+
+        <div class="event-ticker" id="event-ticker" style="display:none;">
+          <span class="event-ticker-icon">📢</span>
+          <span class="event-ticker-text" id="event-ticker-text">暂无事件</span>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title"><span class="icon">📊</span>今日经营概况</h3>
+          </div>
+          <div id="dashboard-summary"></div>
+        </div>
+
+        <div style="text-align:center; padding: 20px;">
+          <button class="btn btn-primary btn-large btn-glow" id="btn-advance-day">
+            ⏩ 推进一天
+          </button>
+        </div>
+      </section>
+
+      <!-- ===== 原料采购面板 ===== -->
+      <section class="panel" id="panel-inventory">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title"><span class="icon">🧺</span>原料库存</h3>
+          </div>
+          <div class="ingredient-grid" id="ingredient-grid"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title"><span class="icon">🛒</span>采购原料</h3>
+            <span id="selected-ingredient-name" style="color:var(--color-text-lighter);">请先选择一种原料</span>
+          </div>
+          <div id="purchase-controls-container"></div>
+        </div>
+      </section>
+
+      <!-- ===== 员工管理面板 ===== -->
+      <section class="panel" id="panel-employee">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title"><span class="icon">👥</span>已雇佣员工</h3>
+            <span id="employee-count" style="color:var(--color-text-lighter);">0人</span>
+          </div>
+          <div class="employee-grid" id="employee-grid">
+            <div class="empty-state">
+              <span class="empty-icon">👤</span>
+              <span class="empty-text">还没有雇佣员工，去下方市场看看吧</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title"><span class="icon">🔍</span>人才市场</h3>
+            <button class="btn btn-small btn-secondary" id="btn-refresh-hire">🔄 刷新候选人</button>
+          </div>
+          <div class="hire-market" id="hire-market"></div>
+        </div>
+      </section>
+
+      <!-- ===== 配方实验室 ===== -->
+      <section class="panel" id="panel-lab">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title"><span class="icon">🧪</span>原料配比实验</h3>
+            <span id="lab-success-rate" style="font-weight:600;">成功率: 20%</span>
+          </div>
+          <div id="lab-sliders" class="lab-container"></div>
+          <div class="ratio-total invalid" id="lab-total-display">总计: 100%</div>
+          <div id="lab-research-result"></div>
+          <div style="text-align:center; padding: 10px;">
+            <button class="btn btn-primary btn-large" id="lab-research-btn" disabled>🔬 开始研发 (消耗原料各10单位)</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title"><span class="icon">📖</span>配方图鉴</h3>
+            <span id="recipe-count" style="color:var(--color-text-lighter);">0个配方</span>
+          </div>
+          <div class="recipe-grid" id="recipe-gallery"></div>
+        </div>
+      </section>
+
+      <!-- ===== 菜单与定价面板 ===== -->
+      <section class="panel" id="panel-menu">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title"><span class="icon">📋</span>饮品菜单</h3>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="menu-table">
+              <thead>
+                <tr>
+                  <th>饮品</th>
+                  <th>品质</th>
+                  <th>成本</th>
+                  <th>售价</th>
+                  <th>人气</th>
+                  <th>销量</th>
+                  <th>上架</th>
+                </tr>
+              </thead>
+              <tbody id="menu-table-body">
+                <tr>
+                  <td colspan="7" style="text-align:center;color:var(--color-text-lighter);padding:30px;">
+                    还没有上架的饮品
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== 财务报表面板 ===== -->
+      <section class="panel" id="panel-finance">
+        <div class="finance-summary" id="finance-summary"></div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title"><span class="icon">📈</span>净利润趋势</h3>
+          </div>
+          <div class="chart-container">
+            <canvas id="profit-chart"></canvas>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title"><span class="icon">🏦</span>贷款管理</h3>
+          </div>
+          <div class="loan-section" id="loan-section"></div>
+        </div>
+      </section>
+
+      <!-- ===== 店铺升级面板 ===== -->
+      <section class="panel" id="panel-upgrade">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title"><span class="icon">🏪</span>店铺装修</h3>
+          </div>
+          <div class="upgrade-card" id="upgrade-card"></div>
+        </div>
+      </section>
+
+      <!-- ===== 事件日志面板 ===== -->
+      <section class="panel" id="panel-events">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title"><span class="icon">⚡</span>进行中的事件</h3>
+          </div>
+          <div id="active-events-list">
+            <div class="empty-state">
+              <span class="empty-icon">😊</span>
+              <span class="empty-text">目前一切正常，没有特殊事件</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title"><span class="icon">📰</span>事件记录</h3>
+          </div>
+          <div class="event-timeline" id="event-timeline">
+            <div class="empty-state">
+              <span class="empty-icon">📋</span>
+              <span class="empty-text">暂无事件记录</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== 存档管理面板 ===== -->
+      <section class="panel" id="panel-save">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title"><span class="icon">💾</span>数据管理</h3>
+          </div>
+          <div class="save-section">
+            <button class="btn btn-primary" id="btn-export-save">📤 导出存档 (JSON)</button>
+            <button class="btn btn-secondary" id="btn-import-save">📥 导入存档 (JSON)</button>
+            <button class="btn btn-success" id="btn-local-save">💾 保存到本地</button>
+            <button class="btn btn-secondary" id="btn-local-load">📂 从本地加载</button>
+            <button class="btn btn-danger" id="btn-reset-game">🔄 重置游戏</button>
+          </div>
+          <input type="file" id="import-file-input" accept=".json" class="import-hidden">
+          <div class="auto-save-indicator" id="auto-save-indicator">自动存档：每60秒自动保存</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="js/gameEngine.js"></script>
+  <script src="js/inventory.js"></script>
+  <script src="js/employee.js"></script>
+  <script src="js/recipe.js"></script>
+  <script src="js/customer.js"></script>
+  <script src="js/finance.js"></script>
+  <script src="js/events.js"></script>
+  <script src="js/saveLoad.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
