@@ -32,7 +32,6 @@ Game.eventMgr = {
         };
 
         event.apply();
-        this.activeEvents.push(event);
         this.eventLog.push({
             id: event.id,
             day: event.day,
@@ -204,7 +203,7 @@ Game.eventMgr = {
     },
 
     getActiveEvents: function() {
-        return this.activeEvents;
+        return Game.state ? Game.state.activeEvents : [];
     },
 
     getEventsByDay: function(day) {
@@ -214,12 +213,13 @@ Game.eventMgr = {
     },
 
     processDayEnd: function() {
-        for (var i = this.activeEvents.length - 1; i >= 0; i--) {
-            var event = this.activeEvents[i];
+        var eventsArray = Game.state ? Game.state.activeEvents : [];
+        for (var i = eventsArray.length - 1; i >= 0; i--) {
+            var event = eventsArray[i];
             event.remainingDays--;
             if (event.remainingDays <= 0) {
                 event.remove();
-                this.activeEvents.splice(i, 1);
+                eventsArray.splice(i, 1);
             }
         }
     }

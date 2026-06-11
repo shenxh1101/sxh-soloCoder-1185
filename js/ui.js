@@ -617,6 +617,7 @@ Game.ui = (function() {
         var pearlVal = el('lab-pearl-val');
         var syrupVal = el('lab-syrup-val');
         var totalEl = el('lab-total-display');
+        var researchBtn = el('lab-research-btn');
 
         if (teaVal) { teaVal.textContent = tea + '%'; }
         if (milkVal) { milkVal.textContent = milk + '%'; }
@@ -627,12 +628,17 @@ Game.ui = (function() {
           totalEl.textContent = '\u603b\u6bd4\u4f8b\uff1a' + total + '%';
           totalEl.className = 'ratio-total ' + (total === 100 ? 'valid' : 'invalid');
         }
+
+        if (researchBtn) {
+          researchBtn.disabled = total !== 100;
+        }
       }
 
       var sliders = slidersEl.querySelectorAll('input[type="range"]');
       for (var s = 0; s < sliders.length; s++) {
         sliders[s].oninput = updateLabSliders;
       }
+      updateLabSliders();
     }
 
     var totalDisplay = el('lab-total-display');
@@ -736,7 +742,7 @@ Game.ui = (function() {
     var recipes = state.recipes || [];
     if (recipes.length === 0) {
       menuEl.innerHTML =
-        '<tr><td colspan="8" style="text-align:center;padding:40px;color:#A89890;">' +
+        '<tr><td colspan="7" style="text-align:center;padding:40px;color:#A89890;">' +
         '\ud83d\udcdc \u8fd8\u6ca1\u6709\u996e\u54c1\u914d\u65b9\uff0c\u53bb\u5b9e\u9a8c\u5ba4\u7814\u53d1\u65b0\u54c1\u5427\uff01' +
         '</td></tr>';
       return;
@@ -753,14 +759,13 @@ Game.ui = (function() {
       var salesCount = recipe.salesCount || 0;
 
       html += '<tr>';
-      html += '<td><span style="font-size:1.5rem;">\ud83e\uddcb</span></td>';
-      html += '<td>' + recipe.name + '</td>';
-      html += '<td>' + quality + '</td>';
-      html += '<td>' + formatMoney(cost) + '</td>';
-      html += '<td><input type="number" class="price-input" data-recipe-id="' + recipe.id + '" value="' + price + '" min="1" style="width:80px;"></td>';
-      html += '<td>' + renderStars(popularity) + '</td>';
-      html += '<td>' + salesCount + '</td>';
-      html += '<td>';
+      html += '<td style="white-space:nowrap;"><span style="font-size:1.2rem;">\ud83e\uddcb</span> ' + recipe.name + '</td>';
+      html += '<td style="text-align:center;">' + quality + '</td>';
+      html += '<td style="text-align:center;">' + formatMoney(cost) + '</td>';
+      html += '<td style="text-align:center;"><input type="number" class="price-input" data-recipe-id="' + recipe.id + '" value="' + price + '" min="1" max="999" step="1"></td>';
+      html += '<td style="text-align:center;">' + renderStars(popularity) + '</td>';
+      html += '<td style="text-align:center;">' + salesCount + '</td>';
+      html += '<td style="text-align:center;">';
       html += '<label class="toggle-switch">';
       html += '<input type="checkbox" data-toggle-id="' + recipe.id + '"' + (listed ? ' checked' : '') + '>';
       html += '<span class="toggle-slider"></span>';

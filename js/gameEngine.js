@@ -213,7 +213,29 @@ window.Game = window.Game || {};
         continue;
       }
 
-      var recipe = listedRecipes[Math.floor(Math.random() * listedRecipes.length)];
+      var totalWeight = 0;
+      var weights = [];
+      for (var r = 0; r < listedRecipes.length; r++) {
+        var rp = listedRecipes[r];
+        var cost = rp.cost || 1;
+        var expectedPrice = cost * 2;
+        var priceDiff = rp.price - expectedPrice;
+        var weight = Math.max(0.1, 1 - priceDiff * 0.1);
+        weights[r] = weight;
+        totalWeight += weight;
+      }
+
+      var randomPoint = Math.random() * totalWeight;
+      var currentSum = 0;
+      var selectedIndex = 0;
+      for (var i = 0; i < weights.length; i++) {
+        currentSum += weights[i];
+        if (randomPoint <= currentSum) {
+          selectedIndex = i;
+          break;
+        }
+      }
+      var recipe = listedRecipes[selectedIndex];
       var inv = state.inventory;
 
       if (inv.tea.quantity < 1 || inv.milk.quantity < 1 || inv.pearl.quantity < 1 || inv.syrup.quantity < 1) {
