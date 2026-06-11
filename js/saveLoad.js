@@ -84,7 +84,7 @@ Game.saveLoad = {
 
     validateSaveData: function(data) {
         var errors = [];
-        var requiredFields = ['day', 'money', 'loan', 'reputation', 'decorationLevel', 'inventory', 'employees', 'recipes', 'financeHistory'];
+        var requiredFields = ['day', 'money', 'loan', 'reputation', 'decorationLevel', 'inventory', 'employees', 'recipes', 'researchLog', 'eventLog', 'financeHistory'];
 
         for (var i = 0; i < requiredFields.length; i++) {
             var field = requiredFields[i];
@@ -124,6 +124,7 @@ Game.saveLoad = {
         if (typeof Game.createDefaultState === 'function') {
             Game.state = Game.createDefaultState();
             Game.state.recipes = [];
+            Game.state.researchLog = [];
             var defaultRecipes = [
                 {
                     name: '经典珍珠奶茶',

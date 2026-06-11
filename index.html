@@ -127,7 +127,19 @@
 
         <div class="card">
           <div class="card-header">
-            <h3 class="card-title"><span class="icon">📖</span>配方图鉴</h3>
+            <h3 class="card-title"><span class="icon">�</span>研发记录</h3>
+          </div>
+          <div id="research-log-list">
+            <div class="empty-state">
+              <span class="empty-icon">🧪</span>
+              <span class="empty-text">还没有研发记录</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title"><span class="icon">�</span>配方图鉴</h3>
             <span id="recipe-count" style="color:var(--color-text-lighter);">0个配方</span>
           </div>
           <div class="recipe-grid" id="recipe-gallery"></div>
@@ -157,6 +169,35 @@
                 <tr>
                   <td colspan="7" style="text-align:center;color:var(--color-text-lighter);padding:30px;">
                     还没有上架的饮品
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title"><span class="icon">📊</span>销量对比分析</h3>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="menu-table">
+              <thead>
+                <tr>
+                  <th>饮品</th>
+                  <th>售价</th>
+                  <th>成本</th>
+                  <th>销量</th>
+                  <th>总收入</th>
+                  <th>总成本</th>
+                  <th>总利润</th>
+                  <th>利润率</th>
+                </tr>
+              </thead>
+              <tbody id="sales-compare-body">
+                <tr>
+                  <td colspan="8" style="text-align:center;color:var(--color-text-lighter);padding:30px;">
+                    还没有上架的饮品，推进几天后查看销量对比
                   </td>
                 </tr>
               </tbody>

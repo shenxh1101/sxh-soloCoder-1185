@@ -729,6 +729,70 @@ Game.ui = (function() {
         galleryEl.innerHTML = galleryHtml;
       }
     }
+
+    renderResearchLog();
+  }
+
+  function renderResearchLog() {
+    var logEl = el('research-log-list');
+    if (!logEl) { return; }
+
+    var log = [];
+    if (Game.recipeLab && typeof Game.recipeLab.getResearchLog === 'function') {
+      log = Game.recipeLab.getResearchLog();
+    }
+
+    if (log.length === 0) {
+      logEl.innerHTML =
+        '<div class="empty-state">' +
+        '<span class="empty-icon">🧪</span>' +
+        '<span class="empty-text">还没有研发记录</span>' +
+        '</div>';
+      return;
+    }
+
+    var html = '<div class="event-timeline">';
+    for (var i = 0; i < log.length; i++) {
+      var entry = log[i];
+      var isSuccess = entry.success;
+      var color = isSuccess ? '#7BC67E' : '#E07B6E';
+      var iconClass = isSuccess ? 'positive' : 'negative';
+
+      var ratiosStr = '';
+      var ingNames = ['tea', 'milk', 'pearl', 'syrup'];
+      var ingIcons = { tea: '🍵', milk: '🥛', pearl: '🫧', syrup: '🍯' };
+      for (var j = 0; j < ingNames.length; j++) {
+        var k = ingNames[j];
+        var val = (entry.ratios && entry.ratios[k]) ? entry.ratios[k] : 0;
+        if (val > 0) {
+          ratiosStr += ingIcons[k] + val + '% ';
+        }
+      }
+
+      var consumedStr = '';
+      if (entry.consumed && entry.consumed.length > 0) {
+        for (var c = 0; c < entry.consumed.length; c++) {
+          consumedStr += entry.consumed[c].icon + entry.consumed[c].name + '×' + entry.consumed[c].amount + ' ';
+        }
+      }
+
+      html += '<div class="event-item ' + iconClass + '" style="border-left:3px solid ' + color + ';margin-bottom:10px;padding:10px 14px;background:#FFF;border-radius:8px;">';
+      html += '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">';
+      html += '<span class="event-title" style="color:' + color + ';">' + (isSuccess ? '✅' : '❌') + ' ' + entry.result + '</span>';
+      html += '<span class="event-day">第' + entry.day + '天</span>';
+      html += '</div>';
+      html += '<div style="font-size:0.85rem;color:#7A6E65;margin-bottom:4px;">配方配比：' + ratiosStr + '</div>';
+      html += '<div style="font-size:0.85rem;color:#7A6E65;margin-bottom:4px;">成功率：' + entry.successRate + '% | 随机值：' + entry.roll + '</div>';
+      html += '<div style="font-size:0.85rem;color:#7A6E65;margin-bottom:4px;">消耗原料：' + consumedStr + '</div>';
+      if (isSuccess && entry.newRecipeName) {
+        html += '<div style="font-size:0.85rem;color:#7BC67E;">新品：' + entry.newRecipeName + '（品质' + entry.newRecipeQuality + '，成本' + formatMoney(entry.newRecipeCost || 0) + '）</div>';
+      } else if (!isSuccess && entry.newRate) {
+        html += '<div style="font-size:0.85rem;color:#E8B44F;">下次成功率：' + entry.newRate + '%</div>';
+      }
+      html += '</div>';
+    }
+    html += '</div>';
+    logEl.innerHTML = html;
   }
 
   function renderMenu() {
@@ -801,6 +865,64 @@ Game.ui = (function() {
         renderLab();
       };
     }
+  }
+
+  renderSalesCompare();
+  }
+
+  function renderSalesCompare() {
+    var compareBody = el('sales-compare-body');
+    if (!compareBody) { return; }
+
+    var state = Game.state;
+    var recipes = state.recipes || [];
+
+    var listedRecipes = [];
+    for (var i = 0; i < recipes.length; i++) {
+      if (recipes[i].isListed) {
+        listedRecipes.push(recipes[i]);
+      }
+    }
+
+    if (listedRecipes.length === 0) {
+      compareBody.innerHTML =
+        '<tr><td colspan="8" style="text-align:center;padding:30px;color:#A89890;">' +
+        '还没有上架的饮品，推进几天后查看销量对比' +
+        '</td></tr>';
+      return;
+    }
+
+    listedRecipes.sort(function(a, b) {
+      return (b.salesCount || 0) - (a.salesCount || 0);
+    });
+
+    var html = '';
+    for (var r = 0; r < listedRecipes.length; r++) {
+      var recipe = listedRecipes[r];
+      var price = recipe.price || 0;
+      var cost = recipe.cost || 0;
+      var sales = recipe.salesCount || 0;
+      var totalRevenue = price * sales;
+      var totalCost = cost * sales;
+      var totalProfit = totalRevenue - totalCost;
+      var profitRate = totalRevenue > 0 ? Math.round((totalProfit / totalRevenue) * 100) : 0;
+
+      var profitColor = '#7BC67E';
+      if (profitRate < 30) { profitColor = '#E07B6E'; }
+      else if (profitRate < 50) { profitColor = '#E8B44F'; }
+
+      html += '<tr>';
+      html += '<td>🧋 ' + recipe.name + '</td>';
+      html += '<td style="text-align:center;">' + formatMoney(price) + '</td>';
+      html += '<td style="text-align:center;">' + formatMoney(cost) + '</td>';
+      html += '<td style="text-align:center;">' + sales + '</td>';
+      html += '<td style="text-align:center;">' + formatMoney(totalRevenue) + '</td>';
+      html += '<td style="text-align:center;">' + formatMoney(totalCost) + '</td>';
+      html += '<td style="text-align:center;color:' + profitColor + ';font-weight:700;">' + formatMoney(totalProfit) + '</td>';
+      html += '<td style="text-align:center;color:' + profitColor + ';font-weight:600;">' + profitRate + '%</td>';
+      html += '</tr>';
+    }
+    compareBody.innerHTML = html;
   }
 
   function renderFinance() {
@@ -1090,17 +1212,46 @@ Game.ui = (function() {
           var remaining = evt.remainingDays !== undefined ? evt.remainingDays : evt.duration;
           var typeClass = '';
           var typeIcon = '\ud83d\udfe6';
+          var borderColor = '#E8B44F';
           if (evt.type === 'positive') {
             typeClass = 'positive';
             typeIcon = '\ud83d\udfe2';
+            borderColor = '#7BC67E';
           } else if (evt.type === 'negative') {
             typeClass = 'negative';
             typeIcon = '\ud83d\udd34';
+            borderColor = '#E07B6E';
           }
 
-          activeHtml += '<div class="card event-item ' + typeClass + '" style="border-left:4px solid ' + (evt.type === 'positive' ? '#7BC67E' : evt.type === 'negative' ? '#E07B6E' : '#E8B44F') + ';">';
+          var effectDesc = '';
+          if (evt.title === '网红探店') {
+            effectDesc = '<div style="font-size:0.85rem;color:' + borderColor + ';font-weight:600;">影响：客流量 ×2.0</div>';
+          } else if (evt.title === '节日旺季') {
+            effectDesc = '<div style="font-size:0.85rem;color:' + borderColor + ';font-weight:600;">影响：客流量 ×1.5</div>';
+          } else if (evt.title === '原料促销') {
+            effectDesc = '<div style="font-size:0.85rem;color:' + borderColor + ';font-weight:600;">影响：所有原料价格 ×0.8</div>';
+          } else if (evt.title === '珍珠短缺') {
+            effectDesc = '<div style="font-size:0.85rem;color:' + borderColor + ';font-weight:600;">影响：珍珠价格 ×1.5</div>';
+          } else if (evt.title === '牛奶涨价') {
+            effectDesc = '<div style="font-size:0.85rem;color:' + borderColor + ';font-weight:600;">影响：牛奶价格 ×1.4</div>';
+          } else if (evt.title === '茶底短缺') {
+            effectDesc = '<div style="font-size:0.85rem;color:' + borderColor + ';font-weight:600;">影响：茶底价格 ×1.6</div>';
+          } else if (evt.title === '员工请假') {
+            effectDesc = '<div style="font-size:0.85rem;color:' + borderColor + ';font-weight:600;">影响：服务效率降低</div>';
+          } else if (evt.title === '口碑爆棚') {
+            effectDesc = '<div style="font-size:0.85rem;color:' + borderColor + ';font-weight:600;">影响：声誉 +15</div>';
+          } else if (evt.title === '差评风波') {
+            effectDesc = '<div style="font-size:0.85rem;color:' + borderColor + ';font-weight:600;">影响：声誉 -10</div>';
+          } else if (evt.title === '供应商回馈') {
+            effectDesc = '<div style="font-size:0.85rem;color:' + borderColor + ';font-weight:600;">影响：获得 +¥500</div>';
+          } else if (evt.title === '新品潮流') {
+            effectDesc = '<div style="font-size:0.85rem;color:' + borderColor + ';font-weight:600;">影响：研发失败次数 -3（成功率提升）</div>';
+          }
+
+          activeHtml += '<div class="card event-item ' + typeClass + '" style="border-left:4px solid ' + borderColor + ';">';
           activeHtml += '<div class="event-title">' + typeIcon + ' ' + (evt.title || evt.name || '') + '</div>';
           activeHtml += '<div class="event-desc">' + (evt.description || '') + '</div>';
+          activeHtml += effectDesc;
           if (remaining > 0) {
             activeHtml += '<div class="event-day">\u5269\u4f59 ' + remaining + ' \u5929</div>';
           } else {

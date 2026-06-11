@@ -1,19 +1,24 @@
 window.Game = window.Game || {};
 
 Game.recipeLab = {
-  getAllRecipes() {
+  getAllRecipes: function() {
     return Game.state.recipes;
   },
 
-  getListedRecipes() {
+  getListedRecipes: function() {
     return Game.state.recipes.filter(function(r) { return r.isListed === true; });
   },
 
-  getRecipeById(id) {
-    return Game.state.recipes.find(function(r) { return r.id === id; });
+  getRecipeById: function(id) {
+    for (var i = 0; i < Game.state.recipes.length; i++) {
+      if (Game.state.recipes[i].id === id) {
+        return Game.state.recipes[i];
+      }
+    }
+    return null;
   },
 
-  calculateQuality(ratios) {
+  calculateQuality: function(ratios) {
     var quality = 50;
     var tea = ratios.tea;
     var milk = ratios.milk;
@@ -45,104 +50,158 @@ Game.recipeLab = {
     }
 
     quality += Math.floor(Math.random() * 15) - 5;
-
     quality = Math.max(20, Math.min(100, quality));
 
     return quality;
   },
 
-  calculateCost(ratios) {
-    var inv = Game.inventory;
-    var teaPrice = inv.getTeaPrice ? inv.getTeaPrice() : 0;
-    var milkPrice = inv.getMilkPrice ? inv.getMilkPrice() : 0;
-    var pearlPrice = inv.getPearlPrice ? inv.getPearlPrice() : 0;
-    var syrupPrice = inv.getSyrupPrice ? inv.getSyrupPrice() : 0;
+  calculateCost: function(ratios) {
+    var inv = Game.state.inventory;
+    var teaPrice = inv.tea ? inv.tea.currentPrice : 5;
+    var milkPrice = inv.milk ? inv.milk.currentPrice : 3;
+    var pearlPrice = inv.pearl ? inv.pearl.currentPrice : 4;
+    var syrupPrice = inv.syrup ? inv.syrup.currentPrice : 2;
 
-    return ratios.tea * 0.05 * teaPrice
-      + ratios.milk * 0.03 * milkPrice
-      + ratios.pearl * 0.04 * pearlPrice
-      + ratios.syrup * 0.02 * syrupPrice;
+    return Math.ceil(
+      ratios.tea * 0.05 * teaPrice +
+      ratios.milk * 0.03 * milkPrice +
+      ratios.pearl * 0.04 * pearlPrice +
+      ratios.syrup * 0.02 * syrupPrice
+    );
   },
 
-  generateRecipeName(ratios) {
+  generateRecipeName: function(ratios) {
     var parts = [];
-
     var adjectives = ['经典', '招牌', '特调', '冰爽', '暖心', '清新', '浓郁', '香醇'];
     var randAdj = adjectives[Math.floor(Math.random() * adjectives.length)];
 
-    if (ratios.milk > 40) {
-      parts.push('丝滑');
-    }
-
-    if (ratios.pearl > 15) {
-      parts.push('珍珠');
-    }
-
-    if (ratios.tea >= ratios.milk) {
-      parts.push('奶茶');
-    } else {
-      parts.push('奶绿');
-    }
-
-    if (ratios.tea > 50) {
-      parts.unshift('醇厚');
-    }
-
-    if (ratios.syrup > 10) {
-      parts.unshift('甜蜜');
-    }
+    if (ratios.milk > 40) { parts.push('丝滑'); }
+    if (ratios.pearl > 15) { parts.push('珍珠'); }
+    if (ratios.tea >= ratios.milk) { parts.push('奶茶'); }
+    else { parts.push('奶绿'); }
+    if (ratios.tea > 50) { parts.unshift('醇厚'); }
+    if (ratios.syrup > 10) { parts.unshift('甜蜜'); }
 
     return randAdj + parts.join('');
   },
 
-  researchRecipe(ratios) {
-    var sum = ratios.tea + ratios.milk + ratios.pearl + ratios.syrup;
+  ingredientNames: {
+    tea: '茶底',
+    milk: '牛奶',
+    pearl: '珍珠',
+    syrup: '糖浆'
+  },
 
-    if (sum < 99 || sum > 101) {
-      return { success: false, message: '配方比例总和必须为100！', recipe: null };
-    }
+  ingredientIcons: {
+    tea: '🍵',
+    milk: '🥛',
+    pearl: '🫧',
+    syrup: '🍯'
+  },
 
+  checkResearchStock: function(ratios) {
     var ingredients = ['tea', 'milk', 'pearl', 'syrup'];
+    var shortages = [];
+    var inv = Game.state.inventory;
+
     for (var i = 0; i < ingredients.length; i++) {
       var key = ingredients[i];
       if (ratios[key] > 0) {
-        var stock = Game.inventory[key] || 0;
+        var stock = inv[key] ? inv[key].quantity : 0;
         if (stock < 10) {
-          return { success: false, message: key + ' 库存不足，需要至少10份！', recipe: null };
+          shortages.push({
+            key: key,
+            name: this.ingredientNames[key] || key,
+            icon: this.ingredientIcons[key] || '',
+            have: stock,
+            need: 10
+          });
         }
       }
     }
 
-    var successRate = 20 + (Game.getBaristaLevel() * 5) + (Game.state.researchFailCount * 2);
+    return { canResearch: shortages.length === 0, shortages: shortages };
+  },
+
+  deductResearchIngredients: function(ratios, amount) {
+    var ingredients = ['tea', 'milk', 'pearl', 'syrup'];
+    var inv = Game.state.inventory;
+    var consumed = [];
+
+    for (var i = 0; i < ingredients.length; i++) {
+      var key = ingredients[i];
+      if (ratios[key] > 0) {
+        inv[key].quantity -= amount;
+        consumed.push({
+          key: key,
+          name: this.ingredientNames[key] || key,
+          icon: this.ingredientIcons[key] || '',
+          amount: amount
+        });
+      }
+    }
+
+    return consumed;
+  },
+
+  researchRecipe: function(ratios) {
+    var sum = ratios.tea + ratios.milk + ratios.pearl + ratios.syrup;
+
+    if (sum !== 100) {
+      return {
+        success: false,
+        message: '配方比例总和必须为100%，当前为' + sum + '%',
+        recipe: null
+      };
+    }
+
+    var stockCheck = this.checkResearchStock(ratios);
+    if (!stockCheck.canResearch) {
+      var msgParts = [];
+      for (var s = 0; s < stockCheck.shortages.length; s++) {
+        var sh = stockCheck.shortages[s];
+        msgParts.push(sh.icon + sh.name + '：只有' + sh.have + '份，需要10份');
+      }
+      return {
+        success: false,
+        message: '库存不足！\n' + msgParts.join('\n'),
+        recipe: null,
+        shortages: stockCheck.shortages
+      };
+    }
+
+    var baristaLvl = Game.getBaristaLevel ? Game.getBaristaLevel() : 0;
+    var successRate = 20 + baristaLvl * 5 + (Game.state.researchFailCount || 0) * 2;
     successRate = Math.min(70, successRate);
 
     var roll = Math.floor(Math.random() * 100);
+    var isSuccess = roll < successRate;
 
-    if (roll < successRate) {
-      for (var j = 0; j < ingredients.length; j++) {
-        var k = ingredients[j];
-        if (ratios[k] > 0) {
-          Game.inventory[k] -= 10;
-        }
-      }
+    var consumed = this.deductResearchIngredients(ratios, 10);
 
+    if (isSuccess) {
       var quality = this.calculateQuality(ratios);
       var cost = this.calculateCost(ratios);
       var name = this.generateRecipeName(ratios);
 
       var allRecipes = this.getAllRecipes();
-      var similarExists = allRecipes.some(function(r) {
-        return Math.abs(r.ratios.tea - ratios.tea) <= 5
-          && Math.abs(r.ratios.milk - ratios.milk) <= 5
-          && Math.abs(r.ratios.pearl - ratios.pearl) <= 5
-          && Math.abs(r.ratios.syrup - ratios.syrup) <= 5;
-      });
+      var similarExists = false;
+      for (var r = 0; r < allRecipes.length; r++) {
+        var existing = allRecipes[r];
+        if (Math.abs(existing.ratios.tea - ratios.tea) <= 5 &&
+            Math.abs(existing.ratios.milk - ratios.milk) <= 5 &&
+            Math.abs(existing.ratios.pearl - ratios.pearl) <= 5 &&
+            Math.abs(existing.ratios.syrup - ratios.syrup) <= 5) {
+          similarExists = true;
+          break;
+        }
+      }
 
       if (similarExists) {
         name += '（升级版）';
       }
 
-      var recipe = {
+      var newRecipe = {
         id: 'rec_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
         name: name,
         ratios: {
@@ -155,52 +214,113 @@ Game.recipeLab = {
         cost: cost,
         price: Math.ceil(cost * 2),
         isListed: false,
-        popularity: 1,
+        popularity: 3,
         salesCount: 0,
         discoveredDay: Game.state.day
       };
 
-      Game.state.recipes.push(recipe);
+      Game.state.recipes.push(newRecipe);
       Game.state.researchFailCount = 0;
 
-      return { success: true, message: '研发成功！', recipe: recipe };
+      this.addResearchLog({
+        day: Game.state.day,
+        ratios: {
+          tea: ratios.tea,
+          milk: ratios.milk,
+          pearl: ratios.pearl,
+          syrup: ratios.syrup
+        },
+        successRate: successRate,
+        roll: roll,
+        success: true,
+        result: '研发成功',
+        newRecipeName: name,
+        newRecipeQuality: quality,
+        newRecipeCost: cost,
+        consumed: consumed
+      });
+
+      return {
+        success: true,
+        message: '研发成功！获得新配方：' + name,
+        recipe: newRecipe
+      };
     } else {
-      for (var m = 0; m < ingredients.length; m++) {
-        var n = ingredients[m];
-        if (ratios[n] > 0) {
-          Game.inventory[n] -= 5;
-        }
-      }
+      Game.state.researchFailCount = (Game.state.researchFailCount || 0) + 1;
 
-      Game.state.researchFailCount++;
+      var newSuccessRate = Math.min(70, 20 + baristaLvl * 5 + Game.state.researchFailCount * 2);
 
-      return { success: false, message: '研发失败，但积累了经验！下次成功率+2%', recipe: null };
+      this.addResearchLog({
+        day: Game.state.day,
+        ratios: {
+          tea: ratios.tea,
+          milk: ratios.milk,
+          pearl: ratios.pearl,
+          syrup: ratios.syrup
+        },
+        successRate: successRate,
+        roll: roll,
+        success: false,
+        result: '研发失败',
+        newRate: newSuccessRate,
+        consumed: consumed
+      });
+
+      return {
+        success: false,
+        message: '研发失败，但积累了经验！下次成功率提升至' + newSuccessRate + '%',
+        recipe: null
+      };
     }
   },
 
-  toggleListing(recipeId) {
+  addResearchLog: function(entry) {
+    if (!Game.state.researchLog) {
+      Game.state.researchLog = [];
+    }
+    Game.state.researchLog.unshift({
+      day: entry.day,
+      ratios: entry.ratios,
+      successRate: entry.successRate,
+      roll: entry.roll,
+      success: entry.success,
+      result: entry.result,
+      newRecipeName: entry.newRecipeName || '',
+      newRecipeQuality: entry.newRecipeQuality || 0,
+      newRecipeCost: entry.newRecipeCost || 0,
+      newRate: entry.newRate || 0,
+      consumed: entry.consumed || []
+    });
+  },
+
+  getResearchLog: function() {
+    return Game.state.researchLog || [];
+  },
+
+  toggleListing: function(recipeId) {
     var recipe = this.getRecipeById(recipeId);
     if (recipe) {
       recipe.isListed = !recipe.isListed;
     }
   },
 
-  setRecipePrice(recipeId, price) {
+  setRecipePrice: function(recipeId, price) {
     var recipe = this.getRecipeById(recipeId);
-    if (recipe && Number.isInteger(price) && price > 0) {
+    if (recipe && typeof price === 'number' && price > 0) {
       recipe.price = price;
     }
   },
 
-  recordSale(recipeId) {
+  recordSale: function(recipeId) {
     var recipe = this.getRecipeById(recipeId);
     if (recipe) {
+      if (!recipe.salesCount) { recipe.salesCount = 0; }
       recipe.salesCount++;
       recipe.popularity = Math.min(5, Math.max(1, Math.ceil((recipe.salesCount / Math.max(1, Game.state.day)) * 5)));
     }
   },
 
-  getRateColor(rate) {
+  getRateColor: function(rate) {
     if (rate < 40) {
       return '#E07B6E';
     } else if (rate < 60) {

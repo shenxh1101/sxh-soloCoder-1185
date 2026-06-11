@@ -43,6 +43,7 @@ window.Game = window.Game || {};
       totalEarned: 0,
       totalSpent: 0,
       researchFailCount: 0,
+      researchLog: [],
       activeEvents: [],
       eventLog: [],
       financeHistory: [],
